@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>备忘录</title>
+    <!-- 引入Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    
+    <!-- 配置Tailwind自定义颜色和字体 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#111111',
+                        secondary: '#333333',
+                        neutral: '#666666',
+                        light: '#f5f5f5',
+                        'light-gray': '#e0e0e0',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    
+    <!-- 自定义工具类 -->
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .memo-transition {
+                transition: all 0.3s ease;
+            }
+            .text-balance {
+                text-wrap: balance;
+            }
+        }
+    </style>
+    
+    <style>
+        /* 基础动画定义 */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .animate-fade-in {
+            animation: fadeIn 0.3s ease forwards;
+        }
+        
+        /* 滚动条美化 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 3px;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 3px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+    </style>
+</head>
+<body class="bg-light min-h-screen font-sans text-primary">
+    <!-- 页面容器 -->
+    <div class="container mx-auto px-4 py-8 max-w-5xl">
+        <!-- 页面标题 -->
+        <header class="mb-8 text-center">
+            <h1 class="text-[clamp(2rem,5vw,3rem)] font-bold tracking-tight mb-2">备忘录</h1>
+            <p class="text-neutral text-lg">记录每一个想法</p>
+        </header>
+        
+        <!-- 主要内容区 -->
+        <main class="space-y-8">
+            <!-- 搜索和添加区域 -->
+            <section class="space-y-4">
+                <!-- 搜索框 -->
+                <div class="relative">
+                    <input 
+                        type="text" 
+                        id="searchInput" 
+                        placeholder="搜索备忘录..." 
+                        class="w-full px-4 py-3 pl-10 bg-white border border-light-gray rounded-lg focus:outline-none focus:ring-2 focus:ring-secondary/30 transition-all"
+                    >
+                    <i class="fa fa-search absolute left-3 top-1/2 -translate-y-1/2 text-neutral"></i>
+                </div>
+                
+                <!-- 添加备忘录区域 -->
+                <div class="bg-white p-4 rounded-lg border border-light-gray shadow-sm">
+                    <div class="flex flex-col gap-3">
+                        <input 
+                            type="text" 
+                            id="newMemoTitle" 
+                            placeholder="标题" 
+                            class="w-full px-3 py-3 border border-light-gray rounded focus:outline-none focus:ring-2 focus:ring-secondary/30 transition-all text-lg"
+                        >
+                        <textarea 
+                            id="newMemoContent" 
+                            placeholder="内容" 
+                            class="w-full px-3 py-3 border border-light-gray rounded focus:outline-none focus:ring-2 focus:ring-secondary/30 transition-all min-h-[120px] resize-y"
+                        ></textarea>
+                        <div class="flex flex-wrap justify-between items-center gap-3">
+                            <input 
+                                type="date" 
+                                id="newMemoDate" 
+                                class="px-3 py-2 border border-light-gray rounded focus:outline-none focus:ring-2 focus:ring-secondary/30 transition-all text-sm"
+                            >
+                            <button 
+                                id="addMemoBtn" 
+                                class="bg-primary text-white px-6 py-3 rounded hover:bg-secondary transition-all flex items-center justify-center gap-2 whitespace-nowrap"
+                            >
+                                <i class="fa fa-plus"></i>
+                                <span>添加备忘录</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- 过滤器 -->
+            <section class="flex flex-wrap gap-2 justify-between items-center">
+                <div class="text-neutral text-sm">
+                    共 <span id="memoCount" class="font-medium text-primary">0</span> 条备忘录
+                </div>
+                <div class="flex gap-2">
+                    <button class="filter-btn px-3 py-1 rounded border border-light-gray hover:bg-light-gray/50 transition-all text-sm active bg-light-gray">
+                        全部
+                    </button>
+                    <button class="filter-btn px-3 py-1 rounded border border-light-gray hover:bg-light-gray/50 transition-all text-sm" data-filter="today">
+                        今天
+                    </button>
+                    <button class="filter-btn px-3 py-1 rounded border border-light-gray hover:bg-light-gray/50 transition-all text-sm" data-filter="future">
+                        未来
+                    </button>
+                </div>
+            </section>
+            
+            <!-- 备忘录列表 -->
+            <section>
+                <div id="memoList" class="space-y-3">
+                    <!-- 备忘录条目将通过JavaScript动态添加 -->
+                    <div class="text-neutral text-center py-12">
+                        <i class="fa fa-sticky-note-o text-4xl mb-3 opacity-30"></i>
+                        <p>暂无备忘录，添加一条新的吧</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+        
+        <!-- 页脚 -->
+        <footer class="mt-16 text-center text-neutral text-sm">
+            <p>备忘录    安全、可靠</p>
+        </footer>
+    </div>
+    
+    <!-- 编辑备忘录模态框 -->
+    <div id="editModal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-lg shadow-lg w-full max-w-2xl p-6 animate-fade-in max-h-[90vh] overflow-y-auto">
+            <h2 class="text-xl font-bold mb-4">编辑备忘录</h2>
+            <input type="hidden" id="editMemoId">
+            
+            <div class="space-y-4">
+                <input 
+                    type="text" 
+                    id="editMemoTitle" 
+                    placeholder="标题..." 
+                    class="w-full px-3 py-3 border border-light-gray rounded focus:outline-none focus:ring-2 focus:ring-secondary/30 transition-all text-lg"
+                >
+                
+                <textarea 
+                    id="editMemoContent" 
+                    placeholder="内容..." 
+                    class="w-full px-3 py-3 border border-light-gray rounded focus:outline-none focus:ring-2 focus:ring-secondary/30 transition-all min-h-[160px] resize-y"
+                ></textarea>
+                
+                <input 
+                    type="date" 
+                    id="editMemoDate" 
+                    class="w-full px-3 py-2 border border-light-gray rounded focus:outline-none focus:ring-2 focus:ring-secondary/30 transition-all"
+                >
+                
+                <div class="flex justify-end gap-3 mt-6">
+                    <button 
+                        id="cancelEditBtn" 
+                        class="px-4 py-2 border border-light-gray rounded hover:bg-light-gray/50 transition-all"
+                    >
+                        取消
+                    </button>
+                    <button 
+                        id="saveEditBtn" 
+                        class="px-4 py-2 bg-primary text-white rounded hover:bg-secondary transition-all"
+                    >
+                        保存
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // 备忘录数据管理
+        let memos = JSON.parse(localStorage.getItem('memos')) || [];
+        let currentEditId = null;
+        
+        // DOM元素
+        const memoList = document.getElementById('memoList');
+        const addMemoBtn = document.getElementById('addMemoBtn');
+        const newMemoTitle = document.getElementById('newMemoTitle');
+        const newMemoContent = document.getElementById('newMemoContent');
+        const newMemoDate = document.getElementById('newMemoDate');
+        const searchInput = document.getElementById('searchInput');
+        const memoCount = document.getElementById('memoCount');
+        const editModal = document.getElementById('editModal');
+        const editMemoId = document.getElementById('editMemoId');
+        const editMemoTitle = document.getElementById('editMemoTitle');
+        const editMemoContent = document.getElementById('editMemoContent');
+        const editMemoDate = document.getElementById('editMemoDate');
+        const saveEditBtn = document.getElementById('saveEditBtn');
+        const cancelEditBtn = document.getElementById('cancelEditBtn');
+        const filterBtns = document.querySelectorAll('.filter-btn');
+        
+        // 初始化页面
+        document.addEventListener('DOMContentLoaded', () => {
+            // 设置默认日期为今天
+            const today = new Date().toISOString().split('T')[0];
+            newMemoDate.value = today;
+            
+            renderMemos();
+            updateMemoCount();
+            
+            // 事件监听
+            addMemoBtn.addEventListener('click', addMemo);
+            searchInput.addEventListener('input', debounce(filterMemos, 300));
+            saveEditBtn.addEventListener('click', saveEdit);
+            cancelEditBtn.addEventListener('click', closeEditModal);
+            
+            // 过滤器按钮事件
+            filterBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    // 移除所有按钮的active类
+                    filterBtns.forEach(b => b.classList.remove('active', 'bg-light-gray'));
+                    // 给当前点击的按钮添加active类
+                    btn.classList.add('active', 'bg-light-gray');
+                    filterMemos();
+                });
+            });
+            
+            // 按Enter键添加备忘录（同时按下Shift可以换行）
+            newMemoContent.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    addMemo();
+                }
+            });
+        });
+        
+        // 添加备忘录
+        function addMemo() {
+            const title = newMemoTitle.value.trim();
+            const content = newMemoContent.value.trim();
+            const date = newMemoDate.value;
+            
+            if (!title && !content) {
+                alert('请输入标题或内容');
+                return;
+            }
+            
+            const newMemo = {
+                id: Date.now().toString(),
+                title,
+                content,
+                date,
+                createdAt: new Date().toISOString()
+            };
+            
+            memos.unshift(newMemo);
+            saveMemos();
+            renderMemos();
+            updateMemoCount();
+            
+            // 清空输入框
+            newMemoTitle.value = '';
+            newMemoContent.value = '';
+        }
+        
+        // 渲染备忘录列表
+        function renderMemos(filteredMemos = null) {
+            const memosToRender = filteredMemos || memos;
+            
+            if (memosToRender.length === 0) {
+                memoList.innerHTML = `
+                    <div class="text-neutral text-center py-12">
+                        <i class="fa fa-sticky-note-o text-4xl mb-3 opacity-30"></i>
+                        <p>没有找到备忘录</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            memoList.innerHTML = memosToRender.map(memo => `
+                <div class="memo-item bg-white p-4 rounded-lg border border-light-gray shadow-sm hover:shadow-md memo-transition animate-fade-in" data-id="${memo.id}">
+                    <div class="flex justify-between items-start mb-2">
+                        <h3 class="font-medium text-lg ${memo.title ? '' : 'text-neutral italic'}">${memo.title || '无标题'}</h3>
+                        <div class="flex gap-1">
+                            <button class="edit-btn p-1 hover:bg-light-gray rounded memo-transition" title="编辑">
+                                <i class="fa fa-pencil text-neutral"></i>
+                            </button>
+                            <button class="delete-btn p-1 hover:bg-light-gray rounded memo-transition" title="删除">
+                                <i class="fa fa-trash text-neutral"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <p class="text-neutral mb-3 whitespace-pre-line">${memo.content || '无内容'}</p>
+                    <div class="flex justify-between items-center text-sm text-neutral">
+                        <span>${formatDate(memo.date)}</span>
+                        <span class="text-xs opacity-70">${formatRelativeTime(memo.createdAt)}</span>
+                    </div>
+                </div>
+            `).join('');
+            
+            // 为每个备忘录添加事件监听
+            document.querySelectorAll('.edit-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const memoId = btn.closest('.memo-item').dataset.id;
+                    openEditModal(memoId);
+                });
+            });
+            
+            document.querySelectorAll('.delete-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const memoId = btn.closest('.memo-item').dataset.id;
+                    deleteMemo(memoId);
+                });
+            });
+        }
+        
+        // 打开编辑模态框
+        function openEditModal(memoId) {
+            const memo = memos.find(m => m.id === memoId);
+            if (!memo) return;
+            
+            currentEditId = memoId;
+            editMemoId.value = memoId;
+            editMemoTitle.value = memo.title;
+            editMemoContent.value = memo.content;
+            editMemoDate.value = memo.date;
+            
+            editModal.classList.remove('hidden');
+            // 阻止背景滚动
+            document.body.style.overflow = 'hidden';
+        }
+        
+        // 关闭编辑模态框
+        function closeEditModal() {
+            editModal.classList.add('hidden');
+            // 恢复背景滚动
+            document.body.style.overflow = '';
+            currentEditId = null;
+        }
+        
+        // 保存编辑
+        function saveEdit() {
+            if (!currentEditId) return;
+            
+            const title = editMemoTitle.value.trim();
+            const content = editMemoContent.value.trim();
+            const date = editMemoDate.value;
+            
+            if (!title && !content) {
+                alert('请输入标题或内容');
+                return;
+            }
+            
+            const memoIndex = memos.findIndex(m => m.id === currentEditId);
+            if (memoIndex !== -1) {
+                memos[memoIndex] = {
+                    ...memos[memoIndex],
+                    title,
+                    content,
+                    date
+                };
+                
+                saveMemos();
+                renderMemos();
+                updateMemoCount();
+                closeEditModal();
+            }
+        }
+        
+        // 删除备忘录
+        function deleteMemo(memoId) {
+            if (confirm('确定要删除这条备忘录吗？')) {
+                memos = memos.filter(memo => memo.id !== memoId);
+                saveMemos();
+                renderMemos();
+                updateMemoCount();
+            }
+        }
+        
+        // 过滤备忘录
+        function filterMemos() {
+            const searchTerm = searchInput.value.toLowerCase().trim();
+            const activeFilter = document.querySelector('.filter-btn.active').dataset.filter;
+            
+            let filtered = memos;
+            
+            // 应用搜索过滤
+            if (searchTerm) {
+                filtered = filtered.filter(memo => 
+                    memo.title.toLowerCase().includes(searchTerm) || 
+                    memo.content.toLowerCase().includes(searchTerm)
+                );
+            }
+            
+            // 应用日期过滤
+            const today = new Date().toISOString().split('T')[0];
+            switch (activeFilter) {
+                case 'today':
+                    filtered = filtered.filter(memo => memo.date === today);
+                    break;
+                case 'future':
+                    filtered = filtered.filter(memo => memo.date > today);
+                    break;
+                // 'all' 不需要额外过滤
+            }
+            
+            renderMemos(filtered);
+        }
+        
+        // 保存备忘录到本地存储
+        function saveMemos() {
+            localStorage.setItem('memos', JSON.stringify(memos));
+        }
+        
+        // 更新备忘录计数
+        function updateMemoCount() {
+            memoCount.textContent = memos.length;
+        }
+        
+        // 格式化日期显示
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            
+            // 检查是否是今天
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            
+            const dateToCheck = new Date(dateString);
+            dateToCheck.setHours(0, 0, 0, 0);
+            
+            if (dateToCheck.getTime() === today.getTime()) {
+                return '今天';
+            }
+            
+            // 检查是否是明天
+            const tomorrow = new Date(today);
+            tomorrow.setDate(today.getDate() + 1);
+            
+            if (dateToCheck.getTime() === tomorrow.getTime()) {
+                return '明天';
+            }
+            
+            return `${year}-${month}-${day}`;
+        }
+        
+        // 格式化相对时间（多久前创建）
+        function formatRelativeTime(dateString) {
+            const date = new Date(dateString);
+            const now = new Date();
+            const diffMs = now - date;
+            const diffMins = Math.floor(diffMs / 60000);
+            const diffHours = Math.floor(diffMins / 60);
+            const diffDays = Math.floor(diffHours / 24);
+            
+            if (diffMins < 1) {
+                return '刚刚';
+            } else if (diffMins < 60) {
+                return `${diffMins}分钟前`;
+            } else if (diffHours < 24) {
+                return `${diffHours}小时前`;
+            } else {
+                return `${diffDays}天前`;
+            }
+        }
+        
+        // 防抖函数
+        function debounce(func, delay) {
+            let timeoutId;
+            return function(...args) {
+                clearTimeout(timeoutId);
+                timeoutId = setTimeout(() => func.apply(this, args), delay);
+            };
+        }
+    </script>
+</body>
+</html>
